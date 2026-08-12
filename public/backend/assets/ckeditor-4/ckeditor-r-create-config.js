@@ -48,7 +48,7 @@ CKEDITOR.plugins.add("bootstrapgrid", {
                 editor.document.getHead().append(style);
             }
         });
-
+ 
         editor.ui.addRichCombo("BootstrapGrid", {
             label: "Bootstrap Grid",
             title: "Insert Bootstrap Grid",
@@ -60,7 +60,7 @@ CKEDITOR.plugins.add("bootstrapgrid", {
                 multiSelect: false,
                 attributes: { "aria-label": "Bootstrap Grid options" },
             },
-
+ 
             init: function () {
                 this.add("2cols", "2 Columns (50/50)", "2 equal columns");
                 this.add("3cols", "3 Columns (33/33/33)", "3 equal columns");
@@ -81,10 +81,10 @@ CKEDITOR.plugins.add("bootstrapgrid", {
                     "Main content with small sidebar",
                 );
             },
-
+ 
             onClick: function (value) {
                 var html = "";
-
+ 
                 switch (value) {
                     case "2cols":
                         html =
@@ -117,11 +117,479 @@ CKEDITOR.plugins.add("bootstrapgrid", {
     },
 });
 
-window.CKEDITOR_ROUTES = window.CKEDITOR_ROUTES || {
-    upload: "/ckeditor/upload",
-    imagelist: "/ckeditor/images",
-    delete: "/ckeditor/delete",
-};
+/* ============================================================
+   AI ASSISTANT PLUGIN (v3)
+   - Fixed-width shell (CKEditor 4 auto-sizes dialogs to content)
+   - Internal scroll area + auto-scroll to result
+   - Icon painted via CSS (data: URIs break CKEDITOR.getUrl)
+   ============================================================ */
+    CKEDITOR.plugins.add("aiassistant", {
+        init: function (editor) {
+            var AI_ICON =
+                "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIxNiIgaGVpZ2h0PSIxNiIgdmlld0JveD0iMCAwIDI0IDI0IiBmaWxsPSJub25lIiBzdHJva2U9IiMzMzMiIHN0cm9rZS13aWR0aD0iMS44IiBzdHJva2UtbGluZWNhcD0icm91bmQiIHN0cm9rZS1saW5lam9pbj0icm91bmQiPgogIDxwYXRoIGQ9Ik0xMiAzbDEuNiA0LjhMMTggOWwtNC40IDEuNkwxMiAxNWwtMS42LTQuNEw2IDlsNC40LTEuMkwxMiAzeiIvPgogIDxwYXRoIGQ9Ik0xOSAxNWwwLjggMi4yTDIyIDE4bC0yLjIgMC44TDE5IDIxbC0wLjgtMi4yTDE2IDE4bDIuMi0wLjhMMTkgMTV6Ii8+Cjwvc3ZnPgo=";
+
+            if (!CKEDITOR._ckaiStylesInjected) {
+                CKEDITOR._ckaiStylesInjected = true;
+                CKEDITOR.document.appendStyleText(`
+    .cke_button__aiassistant_icon,
+    .cke_button__aiassistant .cke_button_icon {
+        background-image: url('${AI_ICON}') !important;
+        background-position: center center !important;
+        background-size: 16px 16px !important;
+        background-repeat: no-repeat !important;
+        opacity: 1 !important;
+    }
+    /* keep CKEditor's table layout from stretching our shell */
+    .cke_dialog_ui_html:has(.ckai){width:auto !important;}
+
+    .ckai{width:672px;max-width:88vw;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;color:#1f2937;}
+    .ckai *{box-sizing:border-box;}
+    .ckai-scroll{max-height:min(66vh,560px);overflow-y:auto;overflow-x:hidden;padding-right:4px;}
+    .ckai-scroll::-webkit-scrollbar{width:8px;}
+    .ckai-scroll::-webkit-scrollbar-thumb{background:#d1d5db;border-radius:4px;}
+    .ckai-head{display:flex;align-items:center;gap:10px;padding-bottom:14px;border-bottom:1px solid #eef0f3;margin-bottom:16px;}
+    .ckai-badge{width:34px;height:34px;border-radius:9px;background:linear-gradient(135deg,#6366f1,#0ea5e9);display:flex;align-items:center;justify-content:center;color:#fff;font-size:16px;flex:0 0 auto;}
+    .ckai-title{font-size:15px;font-weight:600;line-height:1.2;}
+    .ckai-sub{font-size:12px;color:#6b7280;margin-top:2px;}
+    .ckai-label{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.5px;color:#6b7280;margin:0 0 8px;}
+    .ckai-actions{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-bottom:16px;}
+    .ckai-act{display:block;width:100%;min-width:0;border:1px solid #e5e7eb;background:#fff;border-radius:8px;padding:9px 4px;cursor:pointer;text-align:center;font-size:12px;font-weight:500;color:#374151;transition:.15s;font-family:inherit;line-height:1.25;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+    .ckai-act:hover{border-color:#a5b4fc;background:#f5f7ff;}
+    .ckai-act.is-active{border-color:#4f46e5;background:#eef2ff;color:#4338ca;box-shadow:inset 0 0 0 1px #4f46e5;}
+    .ckai-act i{display:block;width:100%;font-style:normal;font-size:15px;line-height:1;margin-bottom:4px;text-align:center;}
+    .ckai-row{display:flex;gap:10px;margin-bottom:12px;}
+    .ckai-field{flex:1 1 0;min-width:0;}
+    .ckai-select,.ckai-textarea{display:block;width:100%;max-width:100%;border:1px solid #e5e7eb;border-radius:8px;padding:9px 10px;font-size:13px;font-family:inherit;color:#111827;background:#fff;outline:none;}
+    .ckai-textarea{min-height:88px;resize:vertical;line-height:1.55;}
+    .ckai-textarea:focus,.ckai-select:focus{border-color:#6366f1;box-shadow:0 0 0 3px rgba(99,102,241,.15);}
+    .ckai-bar{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:14px;}
+    .ckai-count{font-size:11px;color:#9ca3af;}
+    .ckai-btn{border:0;border-radius:8px;padding:9px 16px;font-size:13px;font-weight:600;cursor:pointer;font-family:inherit;white-space:nowrap;}
+    .ckai-btn-primary{background:linear-gradient(135deg,#6366f1,#4f46e5);color:#fff;}
+    .ckai-btn-primary:hover{filter:brightness(1.07);}
+    .ckai-btn-primary[disabled]{opacity:.55;cursor:not-allowed;filter:none;}
+    .ckai-mini{border:1px solid #e5e7eb;background:#fff;border-radius:6px;padding:4px 10px;font-size:12px;font-weight:600;color:#374151;cursor:pointer;font-family:inherit;margin-left:6px;}
+    .ckai-mini:hover{background:#f9fafb;}
+    .ckai-mini[disabled]{opacity:.5;cursor:not-allowed;}
+    .ckai-out{border:1px solid #e5e7eb;border-radius:10px;overflow:hidden;background:#fff;}
+    .ckai-out-head{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:7px 10px;background:#f9fafb;border-bottom:1px solid #eef0f3;position:sticky;top:0;z-index:2;}
+    .ckai-tab{border:0;background:transparent;font-size:12px;font-weight:600;color:#6b7280;padding:5px 10px;border-radius:6px;cursor:pointer;font-family:inherit;}
+    .ckai-tab.is-active{background:#eef2ff;color:#4338ca;}
+    .ckai-pane{padding:14px 16px;height:210px;overflow:auto;font-size:13.5px;line-height:1.65;color:#374151;word-wrap:break-word;}
+    .ckai-empty{color:#9ca3af;font-style:italic;text-align:center;padding-top:70px;}
+    .ckai-pane h1,.ckai-pane h2,.ckai-pane h3,.ckai-pane h4{margin:.7em 0 .4em;line-height:1.3;color:#111827;}
+    .ckai-pane h2{font-size:17px;}.ckai-pane h3{font-size:15px;}
+    .ckai-pane p{margin:0 0 .8em;}
+    .ckai-pane ul,.ckai-pane ol{margin:0 0 .8em 1.25em;padding:0;}
+    .ckai-pane li{margin-bottom:.3em;}
+    .ckai-pane img{max-width:100%;height:auto;}
+    .ckai-pane blockquote{margin:0 0 .8em;padding:8px 14px;border-left:3px solid #c7d2fe;background:#f8fafc;}
+    .ckai-pane table{width:100%;border-collapse:collapse;margin-bottom:.8em;}
+    .ckai-pane td,.ckai-pane th{border:1px solid #e5e7eb;padding:6px 8px;}
+    .ckai-code{margin:0;white-space:pre-wrap;word-break:break-word;font-family:Menlo,Consolas,monospace;font-size:12px;color:#334155;}
+    .ckai-spin{display:inline-block;width:14px;height:14px;border:2px solid #e0e7ff;border-top-color:#4f46e5;border-radius:50%;animation:ckai-rot .7s linear infinite;vertical-align:-2px;margin-right:8px;}
+    @keyframes ckai-rot{to{transform:rotate(360deg);}}
+    .ckai-err{color:#b91c1c;background:#fef2f2;border:1px solid #fecaca;border-radius:8px;padding:10px 12px;font-size:12.5px;}
+                `);
+            }
+
+            editor.addCommand(
+                "openAiAssistant",
+                new CKEDITOR.dialogCommand("aiAssistantDialog"),
+            );
+
+            editor.ui.addButton("AiAssistant", {
+                label: "AI Assistant",
+                command: "openAiAssistant",
+                toolbar: "insert",
+            });
+
+            CKEDITOR.dialog.add("aiAssistantDialog", function (editor) {
+                var ACTIONS = [
+                    //{ v: "improve",      i: "✨", t: "Improve" },
+                    //{ v: "expand",       i: "➕", t: "Expand" },
+                   // { v: "summarize",    i: "📝", t: "Summarize" },
+                    { v: "fix_grammar",  i: "✅", t: "Grammar" },
+                    { v: "generate",     i: "🪄", t: "Generate" },
+                    { v: "translate_hi", i: "🌐", t: "To Hindi" },
+                    { v: "translate_en", i: "🔤", t: "To English" },
+                ];
+
+                function buildUi() {
+                    var cards = ACTIONS.map(function (a) {
+                        return (
+                            '<button type="button" class="ckai-act" data-action="' +
+                            a.v + '" title="' + a.t + '"><i>' + a.i + "</i>" + a.t + "</button>"
+                        );
+                    }).join("");
+
+                    return (
+                        '<div class="ckai"><div class="ckai-scroll">' +
+                        '<div class="ckai-head">' +
+                        '<div class="ckai-badge">✦</div>' +
+                        '<div><div class="ckai-title">AI Writing Assistant</div>' +
+                        '<div class="ckai-sub">Generate or refine content — inserted as clean, formatted HTML.</div></div>' +
+                        "</div>" +
+                        '<p class="ckai-label">1. Choose an action</p>' +
+                        '<div class="ckai-actions">' + cards + "</div>" +
+                        '<p class="ckai-label">2. Your text or prompt</p>' +
+                        '<textarea class="ckai-textarea" placeholder="Selected text auto-fills here. For Generate, describe what you want — e.g. a 600-word post on Banarasi silk sarees with headings and an FAQ." style="width: 100%; border: 1px solid gray;"></textarea>' +
+                        '<div class="ckai-row" style="margin-top:10px;">' +
+                        '<div class="ckai-field"><p class="ckai-label">Tone</p>' +
+                        '<select class="ckai-select ckai-tone">' +
+                        '<option value="default">Default</option>' +
+                        '<option value="professional">Professional</option>' +
+                        '<option value="friendly">Friendly / conversational</option>' +
+                        '<option value="persuasive">Persuasive / sales</option>' +
+                        '<option value="seo">SEO optimised</option>' +
+                        "</select></div>" +
+                        '<div class="ckai-field"><p class="ckai-label">Length</p>' +
+                        '<select class="ckai-select ckai-length">' +
+                        '<option value="auto">Auto</option>' +
+                        '<option value="short">Short (~150 words)</option>' +
+                        '<option value="medium">Medium (~400 words)</option>' +
+                        '<option value="long">Long (~800 words)</option>' +
+                        "</select></div>" +
+                        "</div>" +
+                        '<div class="ckai-bar">' +
+                        '<span class="ckai-count">0 characters</span>' +
+                        '<button type="button" class="ckai-btn ckai-btn-primary ckai-run">✨ Generate</button>' +
+                        "</div>" +
+                        '<div class="ckai-out">' +
+                        '<div class="ckai-out-head"><div>' +
+                        '<button type="button" class="ckai-tab is-active" data-pane="preview">Preview</button>' +
+                        '<button type="button" class="ckai-tab" data-pane="code">HTML</button>' +
+                        "</div><div>" +
+                        '<button type="button" class="ckai-mini ckai-copy" disabled>Copy HTML</button>' +
+                        '<button type="button" class="ckai-mini ckai-insert" disabled>Insert ↵</button>' +
+                        "</div></div>" +
+                        '<div class="ckai-pane ckai-preview"><div class="ckai-empty">Your generated content will appear here.</div></div>' +
+                        '<div class="ckai-pane ckai-codepane" style="display:none;"><pre class="ckai-code"></pre></div>' +
+                        "</div></div></div>"
+                    );
+                }
+
+                return {
+                    title: "AI Assistant",
+                    minWidth: 700,
+                    minHeight: 520,
+                    resizable: CKEDITOR.DIALOG_RESIZE_NONE,
+                    contents: [
+                        {
+                            id: "main",
+                            label: "AI",
+                            elements: [{ type: "html", id: "ui", html: buildUi() }],
+                        },
+                    ],
+
+                    onShow: function () {
+                        var dialog = this;
+                        var root = dialog.getContentElement("main", "ui").getElement().$;
+                        root.__ckaiDialog = dialog;
+                        dialog._ckaiResult = "";
+
+                        var q = function (s) { return root.querySelector(s); };
+                        var scroller = q(".ckai-scroll");
+                        var textarea = q(".ckai-textarea");
+                        var preview  = q(".ckai-preview");
+                        var codePane = q(".ckai-codepane");
+                        var code     = q(".ckai-code");
+                        var outBox   = q(".ckai-out");
+                        var runBtn   = q(".ckai-run");
+                        var copyBtn  = q(".ckai-copy");
+                        var insBtn   = q(".ckai-insert");
+                        var counter  = q(".ckai-count");
+
+                        var selectedText = "";
+                        var sel = editor.getSelection();
+                        if (sel) selectedText = sel.getSelectedText() || "";
+
+                        textarea.value = selectedText;
+                        counter.textContent = textarea.value.length + " characters";
+                        preview.innerHTML =
+                            '<div class="ckai-empty">Your generated content will appear here.</div>';
+                        code.textContent = "";
+                        copyBtn.disabled = true;
+                        insBtn.disabled = true;
+                        runBtn.disabled = false;
+                        runBtn.innerHTML = "✨ Generate";
+                        scroller.scrollTop = 0;
+
+                        root.querySelectorAll(".ckai-act").forEach(function (b, idx) {
+                            b.classList.toggle("is-active", idx === (selectedText ? 0 : 4));
+                        });
+
+                        try { dialog.getButton("ok").disable(); } catch (e) {}
+
+                        if (root.__ckaiBound) return;
+                        root.__ckaiBound = true;
+
+                        function scrollToOutput() {
+                            // bring the Preview panel into view inside the dialog
+                            scroller.scrollTop = outBox.offsetTop - 8;
+                        }
+
+                        function setResult(html) {
+                            var dlg = root.__ckaiDialog;
+                            dlg._ckaiResult = html || "";
+                            preview.innerHTML =
+                                html || '<div class="ckai-empty">No result returned.</div>';
+                            code.textContent = html || "";
+                            preview.scrollTop = 0;
+                            copyBtn.disabled = !html;
+                            insBtn.disabled = !html;
+                            try {
+                                html ? dlg.getButton("ok").enable() : dlg.getButton("ok").disable();
+                            } catch (e) {}
+                            scrollToOutput();
+                        }
+
+                        textarea.addEventListener("input", function () {
+                            counter.textContent = textarea.value.length + " characters";
+                        });
+
+                        root.querySelectorAll(".ckai-act").forEach(function (btn) {
+                            btn.addEventListener("click", function () {
+                                root.querySelectorAll(".ckai-act").forEach(function (b) {
+                                    b.classList.remove("is-active");
+                                });
+                                btn.classList.add("is-active");
+                            });
+                        });
+
+                        root.querySelectorAll(".ckai-tab").forEach(function (tab) {
+                            tab.addEventListener("click", function () {
+                                root.querySelectorAll(".ckai-tab").forEach(function (t) {
+                                    t.classList.remove("is-active");
+                                });
+                                tab.classList.add("is-active");
+                                var isCode = tab.getAttribute("data-pane") === "code";
+                                preview.style.display = isCode ? "none" : "block";
+                                codePane.style.display = isCode ? "block" : "none";
+                            });
+                        });
+
+                        runBtn.addEventListener("click", function () {
+                            var activeBtn = root.querySelector(".ckai-act.is-active");
+                            var action = activeBtn ? activeBtn.getAttribute("data-action") : "improve";
+                            var text = textarea.value.trim();
+
+                            if (!text) {
+                                preview.innerHTML =
+                                    '<div class="ckai-err">Please enter some text or a prompt first.</div>';
+                                textarea.focus();
+                                scrollToOutput();
+                                return;
+                            }
+
+                            runBtn.disabled = true;
+                            runBtn.innerHTML = '<span class="ckai-spin"></span>Generating…';
+                            preview.innerHTML =
+                                '<div class="ckai-empty"><span class="ckai-spin"></span>Talking to the AI…</div>';
+                            code.textContent = "";
+                            copyBtn.disabled = true;
+                            insBtn.disabled = true;
+                            scrollToOutput();
+
+                            fetch(window.CKEDITOR_ROUTES.aiAssist, {
+                                method: "POST",
+                                credentials: "same-origin",
+                                headers: {
+                                    "Content-Type": "application/json",
+                                    Accept: "application/json",
+                                    "X-CSRF-TOKEN": window.csrfToken,
+                                },
+                                body: JSON.stringify({
+                                    action: action,
+                                    text: text,
+                                    tone: q(".ckai-tone").value,
+                                    length: q(".ckai-length").value,
+                                    format: "html",
+                                }),
+                            })
+                                .then(function (res) {
+                                    return res.json().then(function (data) {
+                                        if (!res.ok) {
+                                            throw new Error(
+                                                data.error || "AI request failed (" + res.status + ")",
+                                            );
+                                        }
+                                        return data;
+                                    });
+                                })
+                                .then(function (data) { setResult(data.result || ""); })
+                                .catch(function (err) {
+                                    setResult("");
+                                    preview.innerHTML =
+                                        '<div class="ckai-err">' +
+                                        (err.message || "Something went wrong.") + "</div>";
+                                })
+                                .finally(function () {
+                                    runBtn.disabled = false;
+                                    runBtn.innerHTML = "✨ Generate";
+                                });
+                        });
+
+                        copyBtn.addEventListener("click", function () {
+                            var html = root.__ckaiDialog._ckaiResult || "";
+                            if (!html) return;
+                            if (navigator.clipboard) navigator.clipboard.writeText(html);
+                            copyBtn.textContent = "Copied ✓";
+                            setTimeout(function () { copyBtn.textContent = "Copy HTML"; }, 1500);
+                        });
+
+                        insBtn.addEventListener("click", function () {
+                            var dlg = root.__ckaiDialog;
+                            if (dlg._ckaiResult) {
+                                editor.insertHtml(dlg._ckaiResult);
+                                dlg.hide();
+                            }
+                        });
+                    },
+
+                    onOk: function () {
+                        if (this._ckaiResult) editor.insertHtml(this._ckaiResult);
+                    },
+                };
+            });
+        },
+    });
+
+/* ============================================================
+   CONTENT TEMPLATES PLUGIN
+   Ready-made content blocks: Hero, FAQ, CTA button, Testimonial.
+   ============================================================ */
+CKEDITOR.plugins.add("contenttemplates", {
+    init: function (editor) {
+        editor.ui.addRichCombo("ContentTemplates", {
+            label: "Templates",
+            title: "Insert Content Template",
+            toolbar: "insert",
+            panel: {
+                css: [CKEDITOR.skin.getPath("editor")].concat(editor.config.contentsCss || []),
+                multiSelect: false,
+            },
+            init: function () {
+                this.add("hero", "Hero Section", "Big heading + subtext + button");
+                this.add("faq", "FAQ Block", "Question and answer pairs");
+                this.add("cta", "Call To Action", "Highlighted CTA button block");
+                this.add("testimonial", "Testimonial Quote", "Customer quote with name");
+            },
+            onClick: function (value) {
+                var html = "";
+                switch (value) {
+                    case "hero":
+                        html =
+                            '<div style="text-align:center;padding:50px 20px;background:#f8f9fa;border-radius:8px;margin:15px 0;">' +
+                            '<h1 style="margin-bottom:10px;">Your Big Heading Here</h1>' +
+                            '<p style="font-size:18px;color:#555;margin-bottom:20px;">A short supporting sentence goes here.</p>' +
+                            '<a href="#" style="display:inline-block;padding:12px 28px;background:#0782c1;color:#fff;border-radius:5px;text-decoration:none;">Call to Action</a>' +
+                            "</div><p>&nbsp;</p>";
+                        break;
+                    case "faq":
+                        html =
+                            '<div style="margin:15px 0;">' +
+                            '<h3 style="margin-bottom:5px;">Question goes here?</h3>' +
+                            "<p>Answer text goes here. Replace with your content.</p>" +
+                            '<h3 style="margin:15px 0 5px;">Another question?</h3>' +
+                            "<p>Another answer goes here.</p>" +
+                            "</div><p>&nbsp;</p>";
+                        break;
+                    case "cta":
+                        html =
+                            '<div style="text-align:center;padding:25px;background:#0782c1;border-radius:8px;margin:15px 0;">' +
+                            '<p style="color:#fff;font-size:18px;margin-bottom:15px;">Ready to get started?</p>' +
+                            '<a href="#" style="display:inline-block;padding:12px 30px;background:#fff;color:#0782c1;border-radius:5px;text-decoration:none;font-weight:bold;">Contact Us</a>' +
+                            "</div><p>&nbsp;</p>";
+                        break;
+                    case "testimonial":
+                        html =
+                            '<blockquote style="border-left:4px solid #0782c1;padding:15px 20px;background:#f8f9fa;margin:15px 0;">' +
+                            '<p style="font-style:italic;margin-bottom:10px;">"This is a placeholder testimonial quote. Replace with real customer feedback."</p>' +
+                            '<p style="font-weight:bold;margin:0;">— Customer Name, Company</p>' +
+                            "</blockquote><p>&nbsp;</p>";
+                        break;
+                }
+                editor.insertHtml(html);
+            },
+        });
+    },
+});
+
+/* ============================================================
+   CUSTOM WORD/CHARACTER COUNT PLUGIN
+   Built from scratch (no external plugin.js needed), avoids the
+   404 caused by the official "wordcount" plugin not being present
+   in a Basic/Standard CKEditor 4 build.
+   ============================================================ */
+CKEDITOR.plugins.add("customwordcount", {
+    init: function (editor) {
+        editor.on("instanceReady", function () {
+            var counterBar = document.createElement("div");
+            counterBar.className = "cke-custom-wordcount";
+            counterBar.style.cssText =
+                "padding:6px 12px;font-size:12px;color:#666;border:1px solid #d1d1d1;" +
+                "border-top:none;background:#fafafa;text-align:right;";
+            counterBar.textContent = "Words: 0  |  Characters: 0";
+            editor.container.$.parentNode.insertBefore(
+                counterBar,
+                editor.container.$.nextSibling,
+            );
+
+            function updateCount() {
+                var text = editor.document
+                    ? editor.document.getBody().getText()
+                    : "";
+                var trimmed = text.trim();
+                var wordCount = trimmed ? trimmed.split(/\s+/).length : 0;
+                var charCount = text.length;
+                counterBar.textContent =
+                    "Words: " + wordCount + "  |  Characters: " + charCount;
+            }
+
+            editor.on("change", updateCount);
+            editor.on("key", function () {
+                setTimeout(updateCount, 50);
+            });
+            updateCount();
+        });
+    },
+});
+
+/**
+ * Formats/pretty-prints an HTML string with indentation,
+ * similar to how CKEditor 5's Source editing plugin shows it.
+ * Used to make the CKEditor 4 "Source" view readable.
+ */
+function formatHtml(html) {
+    var formatted = "";
+    var indent = "";
+    var tab = "    ";
+    var voidTags = /^(area|base|br|col|embed|hr|img|input|link|meta|param|source|track|wbr)\b/i;
+    html
+        .replace(/></g, ">\n<")
+        .split("\n")
+        .forEach(function (line) {
+            line = line.trim();
+            if (!line) return;
+            if (/^<\/\w/.test(line)) {
+                indent = indent.substring(tab.length);
+                formatted += indent + line + "\n";
+                return;
+            }
+            formatted += indent + line + "\n";
+            var isSelfClosing = /\/>\s*$/.test(line);
+            var isVoid = voidTags.test(line.replace(/^</, ""));
+            var isComment = /^<!--/.test(line);
+            var isOpeningTag = /^<[a-zA-Z]/.test(line) && !isSelfClosing && !isVoid && !isComment;
+            var closesOnSameLine = new RegExp("</" + (line.match(/^<([a-zA-Z0-9-]+)/) || [])[1] + ">\\s*$").test(line);
+            if (isOpeningTag && !closesOnSameLine) {
+                indent += tab;
+            }
+        });
+
+    return formatted.trim();
+}
 
 /**
  * Shared config so both the initial page-load editors and any
@@ -132,7 +600,9 @@ function getCkeditorConfig() {
         removePlugins: "exportpdf",
         allowedContent: true,
         extraAllowedContent: "*(*);*{*}",
-        extraPlugins: "uploadimage, sourcearea, justify, div, bootstrapgrid",
+        extraPlugins:
+            "uploadimage, sourcearea, justify, div, bootstrapgrid, aiassistant, contenttemplates, customwordcount",
+
         filebrowserUploadUrl:
             window.CKEDITOR_ROUTES.upload + "?_token=" + window.csrfToken,
         filebrowserImageUploadUrl:
@@ -150,7 +620,9 @@ function getCkeditorConfig() {
         removeDialogTabs: "image:advanced",
         on: {
             instanceReady: function () {
-                this.dataProcessor.htmlFilter.addRules({
+                var editor = this;
+
+                editor.dataProcessor.htmlFilter.addRules({
                     elements: {
                         img: function (element) {
                             if (element.attributes.style) {
@@ -166,7 +638,8 @@ function getCkeditorConfig() {
                         },
                     },
                 });
-                this.on("change", function () {
+
+                editor.on("change", function () {
                     var data = this.getData();
                     if (
                         data.indexOf('style="') !== -1 ||
@@ -183,6 +656,19 @@ function getCkeditorConfig() {
                             .replace(/height=["'][^"']*["']/gi, "");
                         if (cleanData !== data) {
                             this.setData(cleanData);
+                        }
+                    }
+                });
+
+                editor.on("mode", function () {
+                    if (editor.mode === "source") {
+                        var textarea = editor.textarea ? editor.textarea.$ : null;
+                        if (!textarea) {
+                            var found = editor.container.findOne("textarea");
+                            textarea = found ? found.$ : null;
+                        }
+                        if (textarea) {
+                            textarea.value = formatHtml(textarea.value);
                         }
                     }
                 });
@@ -232,7 +718,6 @@ window.destroyCkeditor = function (el) {
     }
 };
 
-/* Initial page-load editors (e.g. the main "content" field).*/
 window.initCkeditors();
 
 CKEDITOR.on("dialogDefinition", function (ev) {

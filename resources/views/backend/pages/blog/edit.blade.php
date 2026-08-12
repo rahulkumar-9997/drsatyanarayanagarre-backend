@@ -253,7 +253,8 @@
     window.CKEDITOR_ROUTES = {
         upload: "{{ route('ckeditor.upload') }}",
         imagelist: "{{ route('ckeditor.images') }}",
-        delete: "{{ route('ckeditor.delete') }}"
+        delete: "{{ route('ckeditor.delete') }}",
+        aiAssist: "{{ route('ckeditor.ai-assist')}}",
     };
     window.EXISTING_PARAGRAPHS = @json($existingParagraphs);
     

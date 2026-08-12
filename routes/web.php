@@ -4,6 +4,7 @@ use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\Backend\AuthController;
 use App\Http\Controllers\Backend\ProfileController;
 use App\Http\Controllers\Backend\CkeditorController;
+use App\Http\Controllers\Backend\AiAssistController;
 use App\Http\Controllers\Backend\DashboardController;
 use App\Http\Controllers\Backend\CacheController;
 use App\Http\Controllers\Backend\BlogController;
@@ -26,6 +27,7 @@ Route::group(['middleware' => ['auth:web']], function() {
     Route::post('ckeditor/upload', [CkeditorController::class, 'upload'])->name('ckeditor.upload');
     Route::get('ckeditor/images', [CkeditorController::class, 'imageList'])->name('ckeditor.images');
     Route::delete('ckeditor/image', [CkeditorController::class, 'deleteImage'])->name('ckeditor.delete');
+    Route::post('/ckeditor/ai-assist', [AiAssistController::class, 'handle'])->name('ckeditor.ai-assist');
 
     Route::get('dashboard', [DashboardController::class, 'index'])->name('dashboard');
     Route::get('clear-cache', [CacheController::class, 'clearCache'])->name('clear-cache');
